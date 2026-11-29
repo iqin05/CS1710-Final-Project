@@ -16,9 +16,7 @@
 		mail: 'M3 6h18v12H3zM3 6l9 7 9-7',
 		// A folded paper map: three panels.
 		map: 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20',
-		globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18',
-		folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
-		notes: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6'
+		folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
 	};
 </script>
 
@@ -41,9 +39,7 @@
 		</span>
 		<span class="app" class:on={app === 'mail'}>{@render icon('mail')}</span>
 		<span class="app" class:on={app === 'map'}>{@render icon('map')}</span>
-		<span class="app">{@render icon('globe')}</span>
 		<span class="app">{@render icon('folder')}</span>
-		<span class="app">{@render icon('notes')}</span>
 	</span>
 	<span class="clock"><b>9:43 AM</b><small>May 12, 2027</small></span>
 </div>
@@ -164,9 +160,11 @@
 		align-items: flex-end;
 		line-height: 1.2;
 	}
+	/* The same gray as the app icons. */
 	.clock b {
 		font-weight: 600;
 		font-size: 12px;
+		color: #b3b3b3;
 	}
 	.clock small {
 		font-size: 11px;

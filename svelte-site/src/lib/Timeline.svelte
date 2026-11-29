@@ -1,6 +1,6 @@
 <script>
 	import * as d3 from 'd3';
-	import { ALL, f$, fK, fPct, fMo, fSav, monthsToSave, UNREACHABLE, leftOverRow } from '#lib/data.js';
+	import { ALL, f$, fPct, fMo, fSav, monthsToSave, UNREACHABLE, leftOverRow } from '#lib/data.js';
 	import { showTip, hideTip } from '#lib/tooltip.svelte.js';
 
 	// RISING INSIGHTS 5, the main insight: what's left each month, and how long to a savings goal.
@@ -17,13 +17,13 @@
 
 	const REGIONS = ['All regions', 'Northeast', 'Midwest', 'South', 'West'];
 	const M = { top: 26, right: 118, bottom: 6, left: 148 };
-	const DIV = 34;
 	const FOCUS_LANE = 40; // taller lanes in the four-lane view, with room for a benchmark label
 	const RACE_MS = 1500;
 
 	let field = $derived(offers.A.field);
 	let region = $state('All regions');
-	let goal = $state(10000);
+	const DEFAULT_GOAL = 10000;
+	let goal = $state(DEFAULT_GOAL);
 	let tableView = $state(false);
 	let showAll = $state(false);
 	let chartW = $state(0);
@@ -58,20 +58,6 @@
 	const benchKey = (city) => (city === best ? 'best' : city === worst ? 'worst' : '');
 	let rows = $derived(showAll ? all : all.filter((d) => offerKey(d.city) || d.city === best || d.city === worst));
 	let finite = $derived(rows.filter((d) => isFinite(d.months)));
-	let never = $derived(rows.filter((d) => !isFinite(d.months)));
-	let allFinite = $derived(all.filter((d) => isFinite(d.months)));
-	let allNever = $derived(all.filter((d) => !isFinite(d.months)));
-	let missing = $derived(
-		field === ALL
-			? 0
-			: data.cities.filter(
-					(c) => (activeRegion === 'All regions' || c.region === activeRegion) && !data.byField[c.city]?.[field]
-				).length
-	);
-	// Offer cities with no data in this field have no lane; the four-lane view says so.
-	let absent = $derived(
-		[offers.A.city, offers.B.city].filter((c, i, arr) => arr.indexOf(c) === i && !all.some((d) => d.city === c))
-	);
 
 	// ---------- layout ----------
 	let width = $derived(Math.max(560, chartW || 800));
@@ -82,12 +68,10 @@
 	);
 	let x = $derived(d3.scaleLinear().domain([0, cap]).range([0, innerW]));
 	let ticks = $derived(d3.range(0, cap + 0.1, cap <= 12 ? 3 : cap <= 24 ? 6 : 12));
-	let showDivider = $derived(never.length > 0 && finite.length > 0);
 	let LANE = $derived(showAll ? laneH : FOCUS_LANE);
-	let height = $derived(M.top + rows.length * LANE + (showDivider ? DIV : 0) + M.bottom);
-	let divY = $derived(M.top + finite.length * LANE);
+	let height = $derived(M.top + rows.length * LANE + M.bottom);
 	let yOf = $derived(
-		new Map(rows.map((d, i) => [d.city, M.top + i * LANE + (showDivider && !isFinite(d.months) ? DIV : 0)]))
+		new Map(rows.map((d, i) => [d.city, M.top + i * LANE]))
 	);
 	const tickLabel = (d) => (d === 0 ? 'start' : d % 12 === 0 ? d / 12 + (d === 12 ? ' yr' : ' yrs') : d + ' mo');
 	// Marker distance from the start line (the "never" group sits at the far end).
@@ -98,12 +82,30 @@
 	const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	let phase = $state('start');
 	let mode = $state('race');
+	// The race waits for the reader: it starts when the chart scrolls into view (as they move from
+	// the commute step to "All together") and is re-armed once the chart has left the screen, so it
+	// builds again on the next visit.
+	let rootEl = $state(null);
+	let inView = $state(false);
+	$effect(() => {
+		if (!rootEl) return;
+		const io = new IntersectionObserver(
+			([e]) => {
+				if (e.intersectionRatio >= 0.35) inView = true;
+				else if (!e.isIntersecting) inView = false;
+			},
+			{ threshold: [0, 0.35] }
+		);
+		io.observe(rootEl);
+		return () => io.disconnect();
+	});
 	$effect(() => {
 		field;
 		region;
 		showAll; // re-race whenever the field, region or view changes
 		mode = 'race';
 		phase = 'start';
+		if (!inView) return; // parked on the start line until the reader arrives
 		let id2;
 		const id1 = requestAnimationFrame(() => (id2 = requestAnimationFrame(() => (phase = 'run'))));
 		return () => {
@@ -124,50 +126,6 @@
 	}
 	const markX = (d) => (phase === 'start' && isFinite(d.months) ? 0 : endX(d));
 	const stemScale = (d) => (!isFinite(d.months) ? 1 : phase === 'start' ? 0 : endX(d) / innerW);
-
-	// ---------- text ----------
-	let insight = $derived.by(() => {
-		if (!allFinite.length) return [['On a typical entry salary in this field, no metro clears the monthly budget.', false]];
-		const fast = allFinite[0];
-		const slow = allFinite[allFinite.length - 1];
-		const fieldTxt = field === ALL ? 'entry-level salary' : `entry-level ${field} salary`;
-		const parts = [
-			[`On a typical ${fieldTxt}, `, false],
-			[`${fast.city} (${fK(fast.salary)})`, true],
-			[` gets to ${f$(goal)} in ${fMo(fast.months)}`, false]
-		];
-		if (allFinite.length > 1) parts.push(['; ', false], [`${slow.city} (${fK(slow.salary)})`, true], [` takes ${fMo(slow.months)}`, false]);
-		parts.push(['. ', false]);
-		if (allNever.length)
-			parts.push([`${allNever.length} metro${allNever.length === 1 ? '' : 's'} never get there because the budget exceeds take-home. `, false]);
-		// The two offer cities, on the same typical salaries as the lanes: the higher-paying one first.
-		// Skipped when either is outside the current field/region view, or both pay the same.
-		const a = all.find((d) => d.city === offers.A.city);
-		const b = all.find((d) => d.city === offers.B.city);
-		if (a && b && a !== b && a.salary !== b.salary) {
-			const [hi, lo] = a.salary > b.salary ? [a, b] : [b, a];
-			const x = (p, q) => d3.format('.1f')(p / q) + '×';
-			let tail;
-			if (isFinite(hi.months) && isFinite(lo.months))
-				tail =
-					hi.months > lo.months
-						? `, yet takes ${x(hi.months, lo.months)} longer to reach the goal.`
-						: `, and gets there ${hi.months < lo.months ? x(lo.months, hi.months) + ' faster' : 'just as fast'}.`;
-			else if (isFinite(lo.months)) tail = `, yet never reaches the goal while ${lo.city} does in ${fMo(lo.months)}.`;
-			else if (isFinite(hi.months)) tail = `, and reaches the goal in ${fMo(hi.months)} while ${lo.city} never does.`;
-			else tail = ', but neither reaches the goal.';
-			parts.push([`${hi.city} pays about `, false], [fK(hi.salary - lo.salary) + ' more', true], [` than ${lo.city}`, false], [tail, false]);
-		}
-		return parts;
-	});
-	let note = $derived(
-		(showAll
-			? `${rows.length} metro${rows.length === 1 ? '' : 's'}`
-			: `Your offers vs. the fastest and slowest of ${all.length} metros`) +
-			` · goal ${f$(goal)}` +
-			(missing ? ` · ${missing} without ${field} data` : '') +
-			(!showAll && absent.length ? ` · ${absent.join(' and ')} not shown (no ${field} data)` : '')
-	);
 
 	// ---------- interaction ----------
 	function laneTip(e, d) {
@@ -193,7 +151,7 @@
 	}
 </script>
 
-<div class="viz tl">
+<div class="viz tl" bind:this={rootEl}>
 		<div class="filters" role="group" aria-label="Filters">
 			<label>
 				Industry
@@ -202,7 +160,7 @@
 				</select>
 			</label>
 			<button class="ghost" aria-pressed={showAll} onclick={() => (showAll = !showAll)}
-				>{showAll ? 'Show my offers only' : `Show all ${data.cities.length} metros`}</button
+				>{showAll ? 'Show my offers only' : 'Show all metros'}</button
 			>
 			{#if showAll}
 				<div class="seg" role="group" aria-label="Region">
@@ -227,24 +185,33 @@
 				/>
 				<output>{f$(goal)}</output>
 			</label>
+			{#if goal !== DEFAULT_GOAL}
+				<button
+					type="button"
+					class="ghost reset"
+					onclick={() => {
+						mode = 'glide';
+						goal = DEFAULT_GOAL;
+					}}>Reset to {f$(DEFAULT_GOAL)}</button
+				>
+			{/if}
 			<button class="ghost" aria-pressed={tableView} onclick={() => (tableView = !tableView)}>Table view</button>
 		</div>
 		<p class="insight">
-			{#each insight as [t, strong]}{#if strong}<strong>{t}</strong>{:else}{t}{/if}{/each}
+			The chart puts your two offers next to the nation's fastest and slowest metros, on their typical entry salaries. Show
+			all metros to see where every metro lands, or change the industry or goal to explore.
 		</p>
 		<section class="card">
 			<div class="title-row">
 				<h3>Months to save {f$(goal)} from What’s Left Over</h3>
-				<span class="sub">{note}</span>
 			</div>
 			<div class="legend" aria-hidden="true">
-				<span><i></i>metro, typical entry salary in the selected field</span>
-				<span><i class="oa"></i>{offers.A.city} (Offer A)</span>
-				<span><i class="ob"></i>{offers.B.city} (Offer B)</span>
+				<span><i class="oa"></i>Offer: {offers.A.city}</span>
+				<span><i class="ob"></i>Offer: {offers.B.city}</span>
 				{#if !showAll}
-					<span><i class="bench"></i>national benchmark: fastest and slowest metro</span>
+					<span><i class="bench"></i>National Benchmark</span>
 				{/if}
-				<span><i class="never"></i>unreachable: budget exceeds take-home</span>
+				<span><i class="never"></i>Unreachable: Budget Exceeds Take-home Pay</span>
 			</div>
 			<div bind:clientWidth={chartW} hidden={tableView}>
 				{#if rows.length}
@@ -258,7 +225,7 @@
 						<g class="grid">
 							{#each ticks as t (t)}
 								<g transform="translate({M.left + x(t)},0)">
-									<line class:zero={t === 0} y1={M.top - 4} y2={height - M.bottom} />
+									{#if t === 0}<line class:zero={t === 0} y1={M.top - 4} y2={height - M.bottom} />{/if}<!-- only the start line; no gridlines -->
 									<text text-anchor="middle" y={M.top - 10}>{tickLabel(t)}</text>
 								</g>
 							{/each}
@@ -273,7 +240,7 @@
 								tabindex="0"
 								role="img"
 								aria-label="{d.city}, {d.state}{!showAll && benchKey(d.city)
-									? `, national ${benchKey(d.city) === 'best' ? 'fastest' : 'slowest'} of ${all.length}`
+									? `, national ${benchKey(d.city) === 'best' ? 'fastest' : 'slowest'}`
 									: ''}: {fMo(d.months)}"
 								onpointermove={(e) => laneTip(e, d)}
 								onpointerleave={hideTip}
@@ -290,51 +257,53 @@
 								>
 								{#if !showAll && benchKey(d.city)}
 									<text class="tag" x={M.left - 10} y={LANE / 2 + 9} dy="0.34em" text-anchor="end"
-										>{benchKey(d.city) === 'best' ? 'fastest' : 'slowest'} of {all.length}</text
+										>{benchKey(d.city) === 'best' ? 'fastest' : 'slowest'}</text
 									>
 								{/if}
-								<rect
-									class="stem"
-									x={M.left}
-									y={LANE / 2 - 1}
-									width={innerW}
-									height="2"
-									rx="1"
-									style:transform="scaleX({stemScale(d)})"
-									style:transition={markStyle(d)}
-								/>
-								<circle
-									class="dot"
-									r="5"
-									cx={M.left}
-									cy={LANE / 2}
-									style:transform="translateX({markX(d)}px)"
-									style:transition={markStyle(d)}
-								/>
-								<text
-									class="val"
-									x={M.left + 10}
-									y={LANE / 2}
-									dy="0.34em"
-									style:transform="translateX({endX(d)}px)"
-									style:opacity={phase === 'start' && mode === 'race' ? 0 : 1}
-									style:transition={valStyle(d)}
-									>{isFinite(d.months)
-										? fMo(d.months) + (d.months > cap ? ' ›' : '')
-										: `unreachable · ${f$(-d.savings)}/mo short`}</text
-								>
+								{#if isFinite(d.months)}
+									<rect
+										class="stem"
+										x={M.left}
+										y={LANE / 2 - 1}
+										width={innerW}
+										height="2"
+										rx="1"
+										style:transform="scaleX({stemScale(d)})"
+										style:transition={markStyle(d)}
+									/>
+									<circle
+										class="dot"
+										r="5"
+										cx={M.left}
+										cy={LANE / 2}
+										style:transform="translateX({markX(d)}px)"
+										style:transition={markStyle(d)}
+									/>
+									<text
+										class="val"
+										x={M.left + 10}
+										y={LANE / 2}
+										dy="0.34em"
+										style:transform="translateX({endX(d)}px)"
+										style:opacity={phase === 'start' && mode === 'race' ? 0 : 1}
+										style:transition={valStyle(d)}
+										>{fMo(d.months) + (d.months > cap ? ' ›' : '')}</text
+									>
+								{:else}
+									<!-- Unreachable: a red dotted trail across the whole lane (an ellipsis that never
+									     arrives) and the monthly shortfall, always shown, right-aligned inside the plot
+									     so it can't run off the edge. -->
+									<line class="trail" x1={M.left} x2={M.left + innerW} y1={LANE / 2} y2={LANE / 2} />
+									<text
+										class="val short"
+										x={M.left + innerW}
+										y={LANE / 2}
+										dy="0.34em"
+										text-anchor="end">unreachable · {f$(-d.savings)}/mo short</text
+									>
+								{/if}
 							</g>
 						{/each}
-						{#if showDivider}
-							<g class="divider" transform="translate(0,{divY + DIV / 2})">
-								<line x1={M.left} x2={M.left + innerW} y1={-DIV / 2 + 4} y2={-DIV / 2 + 4} />
-								<text x={M.left} dy="0.32em"
-									>Budget exceeds take-home at this salary: goal unreachable on current budget ({never.length} metro{never.length === 1
-										? ''
-										: 's'})</text
-								>
-							</g>
-						{/if}
 					</svg>
 				{:else}
 					<div class="empty">No metros in this region report this field.</div>
@@ -373,10 +342,6 @@
 		margin: 0 0 14px;
 		color: var(--ink-2);
 		max-width: 80ch;
-	}
-	.insight strong {
-		color: var(--ink);
-		font-weight: 600;
 	}
 	.title-row {
 		display: flex;
@@ -427,11 +392,12 @@
 	.legend i.bench {
 		background: var(--ink-2);
 	}
+	/* A short red dotted line, matching the unreachable lanes. */
 	.legend i.never {
-		background: transparent;
-		border: 2px solid var(--muted);
-		width: 9px;
-		height: 9px;
+		width: 18px;
+		height: 3px;
+		border-radius: 0;
+		background: radial-gradient(circle, var(--neg) 1.4px, transparent 1.6px) 0 50% / 6px 3px repeat-x;
 	}
 	.grid line {
 		stroke: var(--grid);
@@ -489,12 +455,28 @@
 		stroke: var(--surface);
 		stroke-width: 2;
 	}
-	.lane.never .stem {
-		fill: var(--grid);
+	/* Unreachable lanes: red (reserved for money short) dotted trail and label. */
+	.lane .trail {
+		stroke: var(--neg);
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-dasharray: 0.1 7;
+		opacity: 0.75;
 	}
-	.lane.never .dot {
-		fill: var(--surface);
-		stroke: var(--muted);
+	.lane.never .val.short,
+	.lane.never.offer .val.short {
+		fill: var(--neg);
+		font-weight: 600;
+		paint-order: stroke;
+		stroke: var(--surface);
+		stroke-width: 4px;
+		stroke-linejoin: round;
+	}
+	.lane.never.offer .val.short {
+		font-weight: 700;
+	}
+	.reset {
+		font-size: 12px;
 	}
 	/* The two offer cities' lanes. */
 	.lane.offer .name,
@@ -513,15 +495,6 @@
 	.lane.offer .hit {
 		fill: var(--grid);
 		fill-opacity: 0.35;
-	}
-	.divider text {
-		fill: var(--ink-2);
-		font-size: 12px;
-		font-weight: 600;
-	}
-	.divider line {
-		stroke: var(--axis);
-		shape-rendering: crispEdges;
 	}
 	.empty {
 		padding: 24px 0;

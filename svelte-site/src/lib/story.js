@@ -1,12 +1,13 @@
 import * as d3 from 'd3';
-import { ALL, f$, fK, fN, fPct, fMo, calc, fieldRow, fieldShares, metrosInField } from '#lib/data.js';
+import { ALL, GOAL, f$, fK, fN, fPct, fMo, calc, fieldRow, fieldShares, metrosInField, monthsToSave } from '#lib/data.js';
 
 // The words of the scrollytelling steps, computed from the data and the reader's two offers so the
 // narrative follows whatever offers they set. Each function returns plain strings; the page lays
 // them out. Visuals live in their own components.
 
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] || 'th');
-const corr = (xs, ys) => {
+/** Pearson correlation of two equal-length number arrays. */
+export const corr = (xs, ys) => {
 	const mx = d3.mean(xs);
 	const my = d3.mean(ys);
 	const num = d3.sum(xs.map((x, i) => (x - mx) * (ys[i] - my)));
@@ -17,18 +18,33 @@ const fieldName = (f) => (f === ALL ? 'any field' : f);
 /** The two offer cities' rows, A then B. */
 export const cities = (data, offers) => [data.byCity[offers.A.city], data.byCity[offers.B.city]];
 
-/** Step: is there work in my field? (Offer A's field drives the jobs view.) */
+/**
+ * Step: is there work in my field? (Offer A's field drives the jobs view.) Two measures, matching
+ * the chart's toggle: total entry-level jobs (how many openings there are) and entry-level jobs
+ * per 1,000 local jobs (how big a part the field plays in the local economy, so big and small
+ * metros compare fairly).
+ */
 export function jobsForMe(data, offers) {
 	const field = offers.A.field;
 	const rows = data.cities
 		.map((c) => ({ c, f: fieldRow(data, c.city, field) }))
 		.filter((r) => r.f)
-		.sort((p, q) => q.f.jobs - p.f.jobs);
-	const rank = (city) => rows.findIndex((r) => r.c.city === city) + 1;
+		.map((r) => ({ ...r, per: (r.f.jobs / r.c.totalJobs) * 1000 }));
+	const byJobs = [...rows].sort((p, q) => q.f.jobs - p.f.jobs);
+	const byPer = [...rows].sort((p, q) => q.per - p.per);
+	const rank = (city) => byJobs.findIndex((r) => r.c.city === city) + 1;
+	const perRank = (city) => byPer.findIndex((r) => r.c.city === city) + 1;
 	const [a, b] = cities(data, offers);
 	const ja = fieldRow(data, a.city, field)?.jobs ?? 0;
 	const jb = fieldRow(data, b.city, field)?.jobs ?? 0;
 	const [more, fewer, jm, jf] = ja >= jb ? [a, b, ja, jb] : [b, a, jb, ja];
+	const pa = (ja / a.totalJobs) * 1000;
+	const pb = (jb / b.totalJobs) * 1000;
+	// How the per-1,000 view changes the total-jobs picture: the leader flips, the gap shrinks to
+	// less than half (as a ratio), or it holds.
+	const perMoreIsSame = pa >= pb === ja >= jb;
+	const perRatio = Math.max(pa, pb) / Math.max(1e-9, Math.min(pa, pb));
+	const shift = !perMoreIsSame ? 'flips' : jf && perRatio < jm / jf / 2 ? 'narrows' : 'holds';
 	return {
 		field,
 		label: fieldName(field),
@@ -40,7 +56,13 @@ export function jobsForMe(data, offers) {
 		jobsB: fN(jb),
 		ratio: jf ? d3.format('.1f')(jm / jf) : null,
 		more: more.city,
-		fewer: fewer.city
+		fewer: fewer.city,
+		perA: d3.format('.0f')(pa),
+		perB: d3.format('.0f')(pb),
+		perRankA: perRank(a.city),
+		perRankB: perRank(b.city),
+		perMedian: d3.format('.0f')(d3.median(rows, (r) => r.per)),
+		shift
 	};
 }
 
@@ -52,39 +74,51 @@ export function payVsJobs(data, offers) {
 	const [a, b] = cities(data, offers);
 	const fa = fieldRow(data, a.city, field);
 	const fb = fieldRow(data, b.city, field);
+	// The metro with the highest typical (25th-percentile) entry salary in the field.
+	const top = d3.greatest(
+		data.cities.map((c) => ({ city: c.city, f: fieldRow(data, c.city, field) })).filter((d) => d.f),
+		(d) => d.f.salary
+	);
 	return {
 		label: fieldName(field),
 		strength: Math.abs(r) < 0.3 ? 'barely' : Math.abs(r) < 0.6 ? 'only loosely' : 'fairly closely',
 		salA: fa ? f$(fa.salary) : '—',
-		salB: fb ? f$(fb.salary) : '—'
+		salB: fb ? f$(fb.salary) : '—',
+		topCity: top.city,
+		topSal: f$(top.f.salary)
 	};
-}
-
-/** Step: what does each city hire everyone for? */
-export function forEveryone(data, offers) {
-	return cities(data, offers).map((c, i) => {
-		const rows = fieldShares(data, c.city);
-		const field = offers[i ? 'B' : 'A'].field;
-		const k = rows.findIndex((r) => r.field === field);
-		return {
-			city: c.city,
-			top: rows.slice(0, 3).map((r) => r.field),
-			topShare: fPct(rows[0].share),
-			mine: field === ALL ? null : { field, rank: k + 1, of: rows.length, share: fPct(rows[k]?.share ?? 0) }
-		};
-	});
 }
 
 /** A field in a city's top three at least this many times its national share is a regional standout. */
 const STANDOUT = 1.4;
 
 /**
- * Step: are the offer cities' hiring mixes national patterns or regional anomalies? One sentence.
- * The national leader is the field ranked #1 in the most metros; a standout is the field in a
- * city's top three whose share of the city's entry-level jobs is furthest above its national share
- * (all 40 metros pooled), when that is at least STANDOUT times.
+ * Each offer city's regional standout, if it has one: the field in its top three whose share of the
+ * city's entry-level jobs is furthest above that field's national share (all metros pooled), when
+ * that is at least STANDOUT times. Returns [{ city, best: { field, share, jobs, ratio } }].
  */
-export function nationalMix(data, offers) {
+export function regionalStandouts(data, offers) {
+	const total = d3.sum(data.cities, (c) => c.jobs);
+	const national = (f) => d3.sum(data.cities, (c) => data.byField[c.city]?.[f]?.jobs ?? 0) / total;
+	return [...new Set([offers.A.city, offers.B.city])]
+		.map((city) => {
+			const best = fieldShares(data, city)
+				.slice(0, 3)
+				.map((r) => ({ ...r, ratio: r.share / national(r.field) }))
+				.sort((p, q) => q.ratio - p.ratio)[0];
+			return { city, best };
+		})
+		.filter((d) => d.best.ratio >= STANDOUT);
+}
+
+/**
+ * Step: what do the offer cities hire for? One short paragraph: the offers' field in each city, then
+ * whether that matches the national pattern, then the regional standout. The national leader is the
+ * field ranked #1 in the most metros; a standout is the field in a city's top three whose share of
+ * the city's entry-level jobs is furthest above its national share (all metros pooled), when that is
+ * at least STANDOUT times.
+ */
+export function hiringMix(data, offers) {
 	const N = data.cities.length;
 	const shares = new Map(data.cities.map((c) => [c.city, fieldShares(data, c.city)]));
 	const total = d3.sum(data.cities, (c) => c.jobs);
@@ -92,34 +126,36 @@ export function nationalMix(data, offers) {
 	const leads = d3.rollup([...shares.values()], (v) => v.length, (rows) => rows[0].field);
 	const [leader, n] = [...leads].sort((p, q) => q[1] - p[1])[0];
 
-	const names = [...new Set([offers.A.city, offers.B.city])];
-	const info = names.map((city) => {
-		const top3 = shares.get(city).slice(0, 3);
-		const best = top3.map((r) => ({ ...r, ratio: r.share / national(r.field) })).sort((p, q) => q.ratio - p.ratio)[0];
-		// Where this city's share of that field ranks among all metros (1 = highest).
-		const rank = 1 + [...shares.values()].filter((rows) => (rows.find((r) => r.field === best.field)?.share ?? 0) > best.share).length;
-		return { city, leads: top3[0].field === leader, best, rank, standout: best.ratio >= STANDOUT };
-	});
-	const poss = (list) => list.map((d) => d.city + "'s").join(' and ');
-	const standouts = info.filter((d) => d.standout);
-	const usual = info.filter((d) => !d.standout);
-	const notLeading = info.filter((d) => !d.leads);
+	// The offers' field in each city.
+	const field = offers.A.field;
+	const [a, b] = [offers.A.city, offers.B.city];
+	const pos = (city) => {
+		const rows = shares.get(city);
+		const k = rows.findIndex((r) => r.field === field);
+		return { rank: k + 1, share: fPct(rows[k]?.share ?? 0) };
+	};
+	const [pa, pb] = [pos(a), pos(b)];
+	let s;
+	if (field === ALL) s = '';
+	else if (a === b) s = `${field} is #${pa.rank} among ${a}'s entry-level fields, at ${pa.share} of new-grad jobs. `;
+	else if (pa.rank === pb.rank)
+		s = `${field} is the #${pa.rank} entry-level field in both cities: ${pa.share} of new-grad jobs in ${a} and ${pb.share} in ${b}. `;
+	else s = `${field} is the #${pa.rank} entry-level field in ${a} (${pa.share} of new-grad jobs) and #${pb.rank} in ${b} (${pb.share}). `;
 
-	let s = `Nationally, ${leader} is the top new-grad field in ${n} of ${N} metros`;
-	s += notLeading.length ? `, though not in ${notLeading.map((d) => d.city).join(' or ')}` : ', so that lead is no local quirk';
-	if (!standouts.length) return `${s}, and the rest of ${poss(usual)} top fields track the national mix too.`;
-	s += `; the real regional ${standouts.length > 1 ? 'anomalies are' : 'anomaly is'} `;
-	// The first standout is spelled out; a second is kept short so the sentence stays readable.
-	const high = (d) => (d.rank === 1 ? 'highest' : ord(d.rank) + '-highest');
+	// National pattern: "That's the trend nationwide" when the field leads in both cities and nationally.
+	const most = n > N / 2 ? 'most' : 'more';
+	s +=
+		field === leader && pa.rank === 1 && pb.rank === 1
+			? "That's the trend nationwide"
+			: `Nationally, ${leader} is the top new-grad field in ${most} major U.S. metros${most === 'more' ? ' than any other field' : ''}`;
+
+	// The regional standouts.
+	const standouts = regionalStandouts(data, offers);
 	const x = (d) => d3.format('.1f')(d.best.ratio) + '×';
-	s += standouts
-		.map((d, i) =>
-			i === 0
-				? `${d.city}'s ${d.best.field}, at ${x(d)} its national share (${high(d)} of ${N} metros)`
-				: `${d.city}'s ${d.best.field} (${x(d)}, ${high(d)})`
-		)
-		.join(' and ');
-	if (usual.length) s += `, while ${poss(usual)} top fields track the national mix`;
+	if (standouts.length === 1)
+		s += `; the standout is ${standouts[0].city}'s ${standouts[0].best.field}, at ${x(standouts[0])} its usual national share`;
+	else if (standouts.length)
+		s += `; the standouts are ${standouts.map((d) => `${d.city}'s ${d.best.field} (${x(d)} its usual national share)`).join(' and ')}`;
 	return s + '.';
 }
 
@@ -168,6 +204,49 @@ export function savings(data, offers) {
 		const m = calc(data, offers[k].city, offers[k].salary);
 		return { k, city: offers[k].city, salary: f$(offers[k].salary), left: m.savings, months: m.months, monthsTxt: fMo(m.months) };
 	});
+}
+
+/**
+ * The savings step's closing paragraph, as [text, bold] pieces, kept short: the metro that reaches
+ * the $10,000 goal fastest (bold), how the two offer cities compare, and how many metros never get
+ * there. Every metro is on its typical entry salary in the offers' field. Times are in words, never
+ * as ratios (a near-zero savings rate makes ratios absurd).
+ */
+export function savingsSummary(data, offers) {
+	const field = offers.A.field;
+	const all = metrosInField(data, field).map((c) => ({ ...c, months: monthsToSave(c.savings) }));
+	const fin = all.filter((d) => isFinite(d.months)).sort((p, q) => p.months - q.months);
+	const never = all.length - fin.length;
+	if (!fin.length) return [['On a typical entry salary in this field, no metro meets the monthly budget.', false]];
+	const inWords = (m) =>
+		m < 24 ? `${d3.format('.1f')(m)} months` : m / 12 < 100 ? `${d3.format('.1f')(m / 12)} years` : 'over a century';
+	const fast = fin[0];
+	const isOffer = (d) => d.city === offers.A.city || d.city === offers.B.city;
+	const parts = [
+		[
+			isOffer(fast)
+				? `${fast.city} saves ${f$(GOAL)} faster than any other metro, in ${inWords(fast.months)}.`
+				: `${fast.city} saves ${f$(GOAL)} the fastest of any metro, in ${inWords(fast.months)}.`,
+			true
+		]
+	];
+	// The two offer cities, the higher-paying one first. Skipped when either has no data in the
+	// field, or both pay the same.
+	const a = all.find((d) => d.city === offers.A.city);
+	const b = all.find((d) => d.city === offers.B.city);
+	let offerTxt = '';
+	if (a && b && a !== b && a.salary !== b.salary) {
+		const [hi, lo] = a.salary > b.salary ? [a, b] : [b, a];
+		const gap = fK(hi.salary - lo.salary);
+		if (!isFinite(hi.months)) offerTxt = `${hi.city} pays ${gap} more but never gets there`;
+		else if (hi.months > lo.months) offerTxt = `${hi.city} pays ${gap} more but would take ${inWords(hi.months)}`;
+		else offerTxt = `${hi.city} pays ${gap} more and also gets there faster, in ${inWords(hi.months)}`;
+	}
+	const neverTxt = never ? `${never} metro${never === 1 ? '' : 's'} never get${never === 1 ? 's' : ''} there at all` : '';
+	if (offerTxt && neverTxt) parts.push([` ${offerTxt}, and ${neverTxt}.`, false]);
+	else if (offerTxt) parts.push([` ${offerTxt}.`, false]);
+	else if (neverTxt) parts.push([` ${neverTxt[0].toUpperCase() + neverTxt.slice(1)}.`, false]);
+	return parts;
 }
 
 /** Main message: the two offer cities among all the metros, every one on its typical entry salary in the offers' field. */

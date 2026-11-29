@@ -34,7 +34,6 @@
 				hero: true
 			},
 			{ key: 'salary', label: 'Salary', a: f$(A.salary) + '/yr', b: f$(B.salary) + '/yr', win: better(A.salary, B.salary) },
-			{ key: 'take', label: 'Take-home pay (after taxes)', a: f$(A.take) + '/mo', b: f$(B.take) + '/mo', win: better(A.take, B.take) },
 			{
 				key: 'rent',
 				label: 'Studio rent',
@@ -57,9 +56,7 @@
 				a: `${Math.round(A.c.commute)} min · ${fPct(carFree(A.c))} car-free`,
 				b: `${Math.round(B.c.commute)} min · ${fPct(carFree(B.c))} car-free`,
 				win: better(A.c.commute, B.c.commute, true)
-			},
-			{ key: 'unemp', label: 'Unemployment (2025)', a: A.c.unemp.toFixed(1) + '%', b: B.c.unemp.toFixed(1) + '%', win: better(A.c.unemp, B.c.unemp, true) },
-			{ key: 'young', label: 'Residents aged 20–29', a: fPct(A.c.young), b: fPct(B.c.young), win: null }
+			}
 		];
 	});
 </script>
@@ -71,8 +68,8 @@
 				<thead>
 					<tr>
 						<th scope="col"></th>
-						<th scope="col" class="a"><i></i>Offer A · {A.c.city}, {A.c.state}</th>
-						<th scope="col" class="b"><i></i>Offer B · {B.c.city}, {B.c.state}</th>
+						<th scope="col" class="a"><i></i>Offer: {A.c.city}</th>
+						<th scope="col" class="b"><i></i>Offer: {B.c.city}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -85,10 +82,6 @@
 					{/each}
 				</tbody>
 			</table>
-			<p class="note">
-				Bold marks the stronger side where one is clearly better. What’s Left Over already subtracts taxes, rent and everyday
-				costs, which is why it leads.
-			</p>
 		</div>
 </div>
 
@@ -162,10 +155,5 @@
 	}
 	tr.hero td.win {
 		font-weight: 750;
-	}
-	.note {
-		margin: 10px 0 0;
-		font-size: 12px;
-		color: var(--muted);
 	}
 </style>

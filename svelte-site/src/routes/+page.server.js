@@ -11,7 +11,8 @@ import { cityRow, fieldIndex, defaultOffers, titleEcon } from '#lib/data.js';
 export function load() {
 	const read = (f) => d3.csvParse(readFileSync(join(process.cwd(), 'static', f), 'utf8'));
 	const cities = read('cities.csv').map(cityRow);
-	const data = { byCity: Object.fromEntries(cities.map((c) => [c.city, c])), byField: fieldIndex(read('city_by_field.csv')) };
+	const byCity = Object.fromEntries(cities.map((c) => [c.city, c]));
+	const data = { byCity, byField: fieldIndex(read('city_by_field.csv'), byCity) };
 	const offers = defaultOffers(data);
 	return { initialOffers: offers, initialEcon: titleEcon(data, offers) };
 }

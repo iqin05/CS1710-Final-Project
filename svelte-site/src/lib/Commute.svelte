@@ -52,10 +52,9 @@
 		<div class="card">
 			<h3>Commute time vs. getting there without a car</h3>
 			<p class="sub">
-				Each dot is a metro. The budget behind our What’s Left Over numbers assumes you own a car everywhere, so in metros near
-				the top, going car-free could leave you more.
+				Each dot is a U.S. metro.
 			</p>
-			<svg viewBox="0 0 {W} {H}" role="img" aria-label="Scatterplot of average commute time against share of car-free commuters for 40 metros">
+			<svg viewBox="0 0 {W} {H}" role="img" aria-label="Scatterplot of average commute time against share of car-free commuters across major U.S. metros">
 				<g class="axis" transform="translate(0,{H - M.b})" {@attach axis(xAxis)}></g>
 				<g class="axis" transform="translate({M.l},0)" {@attach axis(yAxis)}></g>
 				<text class="axis-label" x={W - M.r} y={H - 8} text-anchor="end">Average one-way commute (minutes)</text>
@@ -112,8 +111,9 @@
 		}
 	}
 	.chip {
-		border-left: 4px solid var(--a);
-		background: var(--surface);
+		background: var(--panel);
+		border: var(--panel-line);
+		border-top: 4px solid var(--a);
 		border-radius: 8px;
 		padding: 8px 12px;
 		display: flex;
@@ -122,7 +122,7 @@
 		color: var(--ink-2);
 	}
 	.chip.b {
-		border-left-color: var(--b);
+		border-top-color: var(--b);
 	}
 	.chip b {
 		font-size: 15px;

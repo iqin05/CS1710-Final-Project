@@ -36,16 +36,12 @@
 	// Offer cities draw last so they sit on top.
 	let dots = $derived([...metros].sort((p, q) => (keyOf(p.city) ? 1 : 0) - (keyOf(q.city) ? 1 : 0)));
 
-	// Rank by rent, most expensive first.
-	let byRent = $derived([...data.cities].sort((p, q) => q.housing - p.housing).map((c) => c.city));
-	const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] || 'th');
-
 	// Each offer at its offered salary.
 	let chips = $derived(
 		['A', 'B'].map((k) => {
 			const o = offers[k];
 			const m = calc(data, o.city, o.salary);
-			return { k, o, c: m.c, rent: m.housing, share: m.rentShare, rank: byRent.indexOf(o.city) + 1 };
+			return { k, o, c: m.c, rent: m.housing, share: m.rentShare };
 		})
 	);
 </script>
@@ -55,20 +51,20 @@
 			{#each chips as ch (ch.k)}
 				<div class="chip {ch.k.toLowerCase()}">
 					<b>{ch.c.city}</b>
-					<span><strong>{f$(ch.rent)}/mo</strong> studio · {ord(ch.rank)} priciest of 40</span>
+					<span><strong>{f$(ch.rent)}/mo</strong> studio</span>
 					<span><strong>{fPct(ch.share)}</strong> of take-home at your offer ({f$(ch.o.salary)})</span>
 				</div>
 			{/each}
 		</div>
 		<div class="card">
-			<h3>Studio rent vs. how much of the paycheck it takes</h3>
+			<h3>Studio rent vs. share of take-home pay</h3>
 			<p class="sub">
-				Each dot is a metro. Rent share is on that metro's typical {fieldTxt} salary (25th percentile); the cards above use your offers.
+				Each dot is a U.S. metro. Rent share is on that metro's typical {fieldTxt} salary (25th percentile).
 			</p>
-			<svg viewBox="0 0 {W} {H}" role="img" aria-label="Scatterplot of studio rent against rent share of take-home pay for 40 metros">
+			<svg viewBox="0 0 {W} {H}" role="img" aria-label="Scatterplot of studio rent against rent share of take-home pay across major U.S. metros">
 				<g class="axis" transform="translate(0,{H - M.b})" {@attach axis(xAxis)}></g>
 				<g class="axis" transform="translate({M.l},0)" {@attach axis(yAxis)}></g>
-				<text class="axis-label" x={W - M.r} y={H - 8} text-anchor="end">Monthly studio rent (fair market rent)</text>
+				<text class="axis-label" x={W - M.r} y={H - 8} text-anchor="end">Monthly studio rent</text>
 				<text class="axis-label" transform="translate(14,{M.t}) rotate(-90)" text-anchor="end"
 					>Rent as share of take-home pay</text
 				>
@@ -121,8 +117,9 @@
 		}
 	}
 	.chip {
-		border-left: 4px solid var(--a);
-		background: var(--surface);
+		background: var(--panel);
+		border: var(--panel-line);
+		border-top: 4px solid var(--a);
 		border-radius: 8px;
 		padding: 8px 12px;
 		display: flex;
@@ -131,7 +128,7 @@
 		color: var(--ink-2);
 	}
 	.chip.b {
-		border-left-color: var(--b);
+		border-top-color: var(--b);
 	}
 	.chip b {
 		font-size: 15px;

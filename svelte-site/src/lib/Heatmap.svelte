@@ -7,16 +7,16 @@
 	let { data, offers } = $props();
 
 	const FIELDS = [
-		'Computer & Math',
+		'Computer and Math',
 		'Management',
-		'Engineering & Architecture',
+		'Engineering and Architecture',
 		'Healthcare',
 		'Science',
 		'Business and Finance',
 		'Sales',
 		'Education',
-		'Arts, Design & Media',
-		'Community & Social Service'
+		'Arts, Design and Media',
+		'Community and Social Service'
 	];
 	const COLS = [ALL, ...FIELDS];
 	const MIN_JOBS = [0, 1000, 5000, 20000];

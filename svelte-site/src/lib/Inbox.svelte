@@ -112,10 +112,11 @@
 			<!-- The reader: a minimal graduate silhouette (head, shoulders, mortarboard and tassel). -->
 			<span class="me-av">
 				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<!-- The tassel comes first so it hangs from under the cap, not across it. -->
+					<path class="tassel" d="M19.2 7.6v5.6" />
 					<circle class="grad" cx="12" cy="12.6" r="3.7" />
 					<path class="grad" d="M4.6 24c0-4.4 3.3-7.4 7.4-7.4s7.4 3 7.4 7.4z" />
 					<path class="grad cap" d="M2.6 7.6 12 3.8l9.4 3.8L12 11.4z" />
-					<path class="tassel" d="M19.2 8.6v4.6" />
 				</svg>
 			</span>
 		</span>
@@ -150,7 +151,7 @@
 	.mail {
 		/* The same black as the taskbar (Taskbar.svelte), for the title bar. */
 		--mail-bar: #111;
-		--mail-ink: #f4f1ea;
+		--mail-ink: #fff;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
@@ -204,7 +205,7 @@
 		margin-left: 18px;
 		padding: 5px 10px;
 		border-radius: 6px;
-		background: rgba(255, 255, 255, 0.92);
+		background: #fff;
 		color: var(--muted);
 	}
 	/* The reader's account: "You" beside a round avatar holding the graduate silhouette. */

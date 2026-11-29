@@ -118,10 +118,10 @@
 
 <style>
 	.offer {
-		border: 1px solid var(--border);
+		background: var(--panel);
+		border: var(--panel-line);
 		border-top: 4px solid var(--a);
 		border-radius: 12px;
-		background: var(--surface);
 		padding: 14px 16px;
 		min-width: 0;
 	}

@@ -1,7 +1,7 @@
 /* Shared tokens and primitives used across sections. Section-specific styles live in each component. */
 :root {
 	color-scheme: light;
-	--surface: #fcfcfb;
+	--surface: #fff;
 	--page: #f7f6f2;
 	--ink: #0b0b0b;
 	--ink-2: #52514e;
@@ -9,6 +9,27 @@
 	--grid: #e1e0d9;
 	--axis: #c3c2b7;
 	--border: rgba(11, 11, 11, 0.1);
+	/* Chart panels (.card, the offer cards and stat chips): a white fill and a soft ink outline (ink
+	   at 30%), enough to lift them off the cream page without the full black of the narration's pen. */
+	--panel: var(--surface);
+	--panel-line: 1.5px solid rgba(11, 11, 11, 0.3);
+	/* Paper feel for the site's cream background (--page-paper) and the hook map's white background
+	   (--map-paper): a fine, light warm speckle (an SVG noise tile). Each speckle's opacity is the noise's red channel x 0.32, minus 0.13: raise the
+	   0.32 for more grain, lower it for less. */
+	--paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.26 0 0 0 0 0.2 0.32 0 0 0 -0.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	/* A lighter grain (x 0.26, minus 0.105) for the rest of the site's cream background; the title
+	   screen and the map keep the stronger one above. */
+	--paper-grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.26 0 0 0 0 0.2 0.26 0 0 0 -0.105'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	/* A slight paper wrinkle under the grain: soft creases from ridged noise lit from the top left
+	   (an SVG lighting filter on a large tile), shading the cream a few percent where the paper dips.
+	   For stronger creases raise surfaceScale (8) or the -0.28 / 0.245 pair together; for softer, lower them. */
+	--paper-wrinkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.003' numOctaves='5' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='8' lighting-color='%23fff' diffuseConstant='1'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.22 -0.28 0 0 0 0.245'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+	/* A lighter wrinkle (-0.16 / 0.14) for the rest of the site's cream background; the title
+	   screen and the map keep the stronger one above. */
+	--paper-wrinkle-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.003' numOctaves='5' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='8' lighting-color='%23fff' diffuseConstant='1'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.22 -0.16 0 0 0 0.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+	--page-paper: var(--paper-grain), var(--paper-wrinkle) var(--page);
+	--page-paper-soft: var(--paper-grain-soft), var(--paper-wrinkle-soft) var(--page);
+	--map-paper: var(--paper-grain), var(--paper-wrinkle) var(--surface);
 	/* Story colors: palette 4 (storyboard/color palette 4.png) made richer and darker, plus the
 	   title screen's money green for the narration.
 	     New York (offer A)  pink #8e2955: palette 4's pink hue (334°), deepened (HSL S55 L36)
@@ -69,7 +90,7 @@ html {
 }
 body {
 	margin: 0;
-	background: var(--page);
+	background: var(--page-paper-soft);
 	color: var(--ink);
 	font: 15px/1.55 var(--font-body);
 	-webkit-font-smoothing: antialiased;
@@ -121,8 +142,8 @@ section.story .lede {
 	font-weight: 600;
 }
 .card {
-	background: var(--surface);
-	border: 1px solid var(--border);
+	background: var(--panel);
+	border: var(--panel-line);
 	border-radius: 12px;
 	padding: 16px 18px;
 	min-width: 0;

@@ -9,6 +9,10 @@ export const axis = (gen) => (node) => {
 	d3.select(node).call(gen);
 };
 
-/** Gridline-style axis: ticks stretched across the plot, no domain line. */
-export const gridAxis = (axisFn, size) => (g) =>
-	g.call(axisFn.tickSize(-size)).call((a) => a.select('.domain').remove());
+/**
+ * The charts' axis: short outward ticks and the axis line, with no gridlines across the plot (the
+ * site's charts are gridline-free). `size` (the plot's width or height) is kept so callers didn't
+ * change, but is no longer used.
+ */
+// eslint-disable-next-line no-unused-vars
+export const gridAxis = (axisFn, size) => (g) => g.call(axisFn.tickSize(4).tickSizeOuter(0));

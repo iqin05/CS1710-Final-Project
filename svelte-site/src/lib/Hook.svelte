@@ -54,7 +54,8 @@
 		end: 20.4
 	};
 	const TITLE_FADE = 0.8;
-	const QUERY = 'How far is New York from Detroit?';
+	// The taskbar search names the story's two offers, so it follows the reader's own offers too.
+	let QUERY = $derived(`How far is ${offers.A.city} from ${offers.B.city}?`);
 	const landed = (k) => T.fly + (k === 'B' ? T.stagger : 0) + T.flyDur;
 	const tLink = landed('B') + 0.1;
 
@@ -133,21 +134,21 @@
 	// The narration after the title card: one callout at a time, each placed beside what it's about
 	// (positions are worked out from the page in the effect below).
 	let callouts = $derived([
-		{ id: 'unread', from: T.cap2, to: T.split + 0.2, text: `You've already read ${offers.A.city}'s offer. ${offers.B.city}'s is still unread…` },
+		{ id: 'unread', from: T.cap2, to: T.split + 0.2, text: `You've already read ${offers.A.city}'s offer. It seems appealing, but ${offers.B.city}'s is still unread…` },
 		{
 			id: 'salaries',
 			from: T.cap3,
 			to: T.cap4 - 0.2,
 			text: bigger
-				? `${bigger.city}'s bigger paycheck catches your eye: ${f$(bigger.salary)} against ${f$(smaller.salary)}.`
-				: 'Both pay the same, so the number alone can’t decide.'
+				? `${bigger.city}'s bigger paycheck continues to catch your eye: ${f$(bigger.salary)} against ${f$(smaller.salary)}.`
+				: 'Both pay the same, so the salary alone can’t help you decide which to choose.'
 		},
 		{ id: 'search', from: T.cap4, to: T.grow, text: 'But you’ve never lived in either city…' },
 		{
 			id: 'distance',
 			from: T.cap5,
 			to: T.card,
-			text: `About ${miles.toLocaleString()} miles apart. Either offer means moving somewhere new.`
+			text: `About ${miles.toLocaleString()} miles apart. Either offer means moving to a new area.`
 		}
 	]);
 	let callout = $derived(callouts.find((c) => t >= c.from && t < c.to) ?? null);
@@ -513,6 +514,12 @@
 			{ key: 'notes', label: 'Motown music' },
 			{ key: 'factory', label: 'Manufacturing' },
 			{ key: 'waves', label: 'The Great Lakes' }
+		],
+		'Los Angeles': [
+			{ key: 'palm', label: 'Palm trees' },
+			{ key: 'reel', label: 'The entertainment industry' },
+			{ key: 'sun', label: 'Year-round sunshine' },
+			{ key: 'surf', label: 'Beach and surf culture' }
 		]
 	};
 	// Doodles sit on an arc around the pin. Spread apart, the two arcs bracket the pair like
@@ -651,6 +658,45 @@
 		<path class="l" d="M-9.4 17.4 C-6 12.2 0 11.2 4 13 C8 14.8 13 13.2 19.2 10.6 L19.4 17.6 Z" />
 		<path class="hls" d="M-14.6 8.6 C-12.6 -1 -5.4 -6.4 2 -7.4" />
 		<path class="ink" d="M-4.6 15.6 l2.2 0M5 15.8 l2.2 0M12.4 15.2 l2 0M6.4 -18.6 q2.6 -3 5.2 0 q2.6 -3 5.2 0" />
+	{:else if key === 'palm'}
+		<!-- Los Angeles: a palm tree, its curved trunk ringed, on a little sand line. -->
+		<path class="l" d="M-3.6 18.4 C-2.6 8 -0.2 -1 2 -7.6 L4.8 -7 C3.2 0 1 8.6 0.6 18.2 Z" />
+		<path class="hl" d="M-2.2 16 C-1.4 9 0.2 2 1.9 -4.2 L2.8 -4 C1.4 2.4 0 9 -0.9 16 Z" />
+		<path class="ink" d="M-2.6 12.2h3.4M-1.8 6.6h3.2M-0.6 1.2h3M0.8 -3.4h2.8" />
+		<path class="f" d="M3.4 -8 C-2.4 -14.6 -11 -14.2 -16.4 -6.4 C-10.4 -5.6 -3.8 -5 3.4 -8 Z" />
+		<path class="f" d="M3.4 -8 C-1.6 -17.6 -7.6 -21.4 -13.4 -20.2 C-9.4 -14.6 -3.8 -10.4 3.4 -8 Z" />
+		<path class="f" d="M3.4 -8 C0.4 -15.4 2.6 -22.6 7.4 -25 C9.6 -19.4 8 -12.6 3.4 -8 Z" />
+		<path class="f" d="M3.4 -8 C5.4 -17.6 12 -21.8 17.8 -20.2 C15.6 -14.2 10.4 -10 3.4 -8 Z" />
+		<path class="f" d="M3.4 -8 C9.8 -13.8 17 -12.6 20.8 -5.4 C14.8 -4.8 8.8 -5.2 3.4 -8 Z" />
+		<circle class="inkf" cx="1.6" cy="-6.2" r="1.8" />
+		<circle class="inkf" cx="5" cy="-5.8" r="1.7" />
+		<path class="ink" d="M-13.6 18.6 Q0 17.6 13.8 18.9M8.4 16.2l1.6 0M-9.6 16l1.4 0" />
+	{:else if key === 'reel'}
+		<!-- Los Angeles: a film reel trailing a strip of film (the entertainment industry). -->
+		<path class="l" d="M4 13.6 C9 15.6 14.6 15 19.6 12.4 L20.4 17 C15 19.8 8.6 20.4 3 18.2 Z" />
+		<path class="ink" d="M7.4 15.6v1.6M11.4 16v1.6M15.4 15.4v1.6" />
+		<path class="f" d="M-0.2 -15.8 C8.8 -16 15.8 -8.8 15.6 0.2 C15.4 9 8.4 15.8 -0.4 15.6 C-9.2 15.4 -15.8 8.4 -15.6 -0.4 C-15.4 -9.2 -8.8 -15.6 -0.2 -15.8 Z" />
+		<circle class="l" cx="0" cy="-8.8" r="3.6" />
+		<circle class="l" cx="8.4" cy="-2.6" r="3.6" />
+		<circle class="l" cx="5.2" cy="7.2" r="3.6" />
+		<circle class="l" cx="-5.2" cy="7.2" r="3.6" />
+		<circle class="l" cx="-8.4" cy="-2.6" r="3.6" />
+		<circle class="inkf" cx="0" cy="0" r="2" />
+		<path class="hl" d="M-11.6 -4.6 C-10.4 -9 -6.8 -12 -2.6 -12.6 C-6.4 -10.8 -9 -8 -10 -3.8 Z" />
+	{:else if key === 'sun'}
+		<!-- Los Angeles: the sun, a round face with eight rays. -->
+		<path class="l" d="M-2.6 -12.6 L0.2 -19.8 L2.8 -12.4 Z M-2.8 12.4 L-0.2 19.6 L2.6 12.6 Z M-12.4 -2.6 L-19.6 0.2 L-12.6 2.8 Z M12.6 -2.8 L19.8 -0.2 L12.4 2.6 Z" />
+		<path class="l" d="M-10.6 -7 L-13.4 -13.4 L-7 -10.4 Z M7.2 -10.6 L13.6 -13.2 L10.4 -7.2 Z M10.6 7 L13.2 13.6 L7 10.4 Z M-7.2 10.6 L-13.4 13.2 L-10.4 7.2 Z" />
+		<path class="f" d="M0 -9.6 C5.6 -9.8 9.8 -5.4 9.6 0.2 C9.4 5.8 5.2 9.8 -0.2 9.6 C-5.8 9.4 -9.8 5.2 -9.6 -0.4 C-9.4 -5.6 -5.4 -9.4 0 -9.6 Z" />
+		<path class="hl" d="M-6.6 -3 C-6 -5.6 -3.8 -7.2 -1.4 -7.4 C-3.2 -5.8 -4.6 -4.2 -5.1 -1.4 Z" />
+		<path class="ink" d="M-3.4 2.6 C-1.4 4.6 1.6 4.6 3.6 2.4" />
+	{:else if key === 'surf'}
+		<!-- Los Angeles: a surfboard standing in the sand. -->
+		<path class="f" d="M-3 18 C-9 10 -9.6 -6 -4.4 -17 C-2.6 -20.8 1 -21 2.6 -17.2 C7.6 -6 7.2 10 1.6 18 Z" />
+		<path class="l" d="M-7.4 -2.2 C-3 -3.6 2 -3.6 6.6 -2.4 L6.8 1.6 C2 0.4 -3 0.4 -7.6 1.8 Z" />
+		<path class="hl" d="M-5.6 8 C-6.8 2 -6.2 -8 -3.4 -14 L-2.2 -13.6 C-4.6 -7.6 -5 2 -4.2 8 Z" />
+		<path class="ink" d="M-0.4 -16 C0.2 -6 0.2 6 -0.4 16.4" />
+		<path class="ink" d="M-14.6 18.6 Q0 17.4 14.8 18.9M-10.4 15.8l1.4 0M8.8 15.6l1.4 0M11.6 13.2l1.2 0" />
 	{/if}
 {/snippet}
 
@@ -665,7 +711,7 @@
 			width={cw}
 			height={ch}
 			role="img"
-			aria-label="Map of 40 U.S. metros with the two offer cities marked, {offers.A.city} and {offers.B.city}, about {miles} miles apart"
+			aria-label="Map of major U.S. metros with the two offer cities marked, {offers.A.city} and {offers.B.city}, about {miles} miles apart"
 		>
 			<!-- The country, drawn like the doodles: a flat offset shadow (same as the sketched boxes),
 			     flat state fills with thin ink borders, and a heavier ink line around the outside.
@@ -828,11 +874,12 @@
 	<!-- Act 3's turn card, at the end of the scroll. -->
 	<div class="turn" class:shown={showCard} inert={!showCard}>
 		<SketchBox r={18} seed={BOX_SEED} shadow="var(--accent)" />
-		<p class="prose">Salary is only one part of the story. Also weigh:</p>
+		<p class="prose">Salary is only one part of the story. You should also consider:</p>
 		<ul class="factors">
-			<li><strong>what’s left over</strong> after living expenses</li>
-			<li>the <strong>opportunities</strong> in your industry</li>
-			<li>the <strong>lifestyle</strong> you want</li>
+			<li><strong>jobs</strong> in the field</li>
+			<li><strong>rent</strong></li>
+			<li><strong>commuting</strong></li>
+			<li>what’s <strong>left over</strong> each month after budgeting</li>
 		</ul>
 		<h2>So, which city gives you the better start?</h2>
 		<p class="next">SCROLL TO FIND OUT <span aria-hidden="true">↓</span></p>
@@ -883,7 +930,8 @@
 	   pins to the screen while the reader scrolls through, and every layer shares the stage's box. */
 	.hook {
 		position: relative;
-		background: var(--page);
+		/* The cream page with its (lighter) paper grain and wrinkle (app.css), like the body. */
+		background: var(--page-paper-soft);
 	}
 	/* Invisible scroll spots for the story's < > buttons. */
 	.stop {
@@ -922,8 +970,9 @@
 		z-index: 2;
 		opacity: 0;
 		pointer-events: none;
-		/* Solid, so the result panel covers the inbox as it grows. Same white as the email letters. */
-		background: var(--surface);
+		/* Solid, so the result panel covers the inbox as it grows. Same white as the email letters,
+		   with a paper grain and slight wrinkle (app.css). */
+		background: var(--map-paper);
 	}
 	.map-box.shown {
 		opacity: 1;

@@ -9,13 +9,31 @@
 	// salary and the fall stops partway, so the bigger offer still looks bigger: the title screen
 	// hints that the money goes somewhere, and leaves "what's left?" for the story to answer.
 	// `econ` = { A: { taxes, rent, everyday }, B: … }, dollars per year at the offered salary.
-	let { offers, econ } = $props();
+	// `custom`: the story follows the reader's own offers. Then an "i" button sits at the bottom right;
+	// its note opens on its own for a few seconds each time `notice` changes (the reader just chose
+	// "Read story again"), offering `onreset` to go back to the default story.
+	let { offers, econ, custom = false, notice = 0, onreset = () => {} } = $props();
+	const NOTE_MS = 7000;
+	let noteOpen = $state(false);
+	$effect(() => {
+		if (!notice) return;
+		noteOpen = true;
+		const t = setTimeout(() => (noteOpen = false), NOTE_MS);
+		return () => clearTimeout(t);
+	});
+	$effect(() => {
+		if (!custom) noteOpen = false;
+	});
+	// Once the reader scrolls into the title screen, the note closes for good (until reopened).
+	$effect(() => {
+		if (progress > 0.05) noteOpen = false;
+	});
 
 	// One bundle, in SVG units.
 	const BW = 40;
 	const BH = 17;
 	const GAP = 4;
-	const CATS = ['Taxes', 'Rent', 'Everyday costs'];
+	const CATS = ['Taxes', 'Rent', 'Daily Expenses'];
 
 	// Stack n bundles as a tall pyramid, filled from the bottom: two rows at each width
 	// (w, w, w-1, w-1, ... 1, 1), using the narrowest base that holds them.
@@ -219,6 +237,34 @@
 			</div>
 		</div>
 
+		{#if custom}
+			<!-- Fades away as soon as the reader starts scrolling, like the "Scroll to begin" cue. -->
+			<div class="info" style:opacity={1 - cueOut} inert={cueOut > 0.5}>
+				{#if noteOpen}
+					<div class="note" role="status">
+						<p>
+							<strong>Your story changed.</strong> It now follows your offers: {offers.A.city} at {f$(offers.A.salary)} and
+							{offers.B.city} at {f$(offers.B.salary)}.
+						</p>
+						<p>Want the original story instead?</p>
+						<button
+							class="ghost primary"
+							onclick={() => {
+								noteOpen = false;
+								onreset();
+							}}>Set to default</button
+						>
+					</div>
+				{/if}
+				<button
+					class="i-btn"
+					aria-label="About this story's offers"
+					aria-expanded={noteOpen}
+					onclick={() => (noteOpen = !noteOpen)}>i</button
+				>
+			</div>
+		{/if}
+
 		<a class="cue" href="#hook" style:opacity={1 - cueOut} tabindex={cueOut > 0.5 ? -1 : undefined}>
 			<span>Scroll to begin</span>
 			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -229,6 +275,62 @@
 </header>
 
 <style>
+	/* The "i" button and its note, bottom right of the pinned title screen. */
+	.info {
+		transition: opacity 200ms;
+		position: absolute;
+		right: 20px;
+		bottom: 20px;
+		z-index: 5;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 10px;
+	}
+	.i-btn {
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		border: 2px solid var(--ink);
+		background: var(--surface);
+		color: var(--ink);
+		font: 700 17px/1 Georgia, 'Times New Roman', serif;
+		font-style: italic;
+		cursor: pointer;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+	}
+	.i-btn:focus-visible {
+		outline: 2px solid var(--control-active);
+		outline-offset: 3px;
+	}
+	.note {
+		max-width: 300px;
+		background: var(--surface);
+		border: var(--panel-line);
+		border-radius: 10px;
+		padding: 12px 14px;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+		font-size: 13px;
+		color: var(--ink-2);
+		animation: note-in 250ms ease-out;
+	}
+	.note p {
+		margin: 0 0 8px;
+	}
+	.note strong {
+		color: var(--ink);
+	}
+	@keyframes note-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.note {
+			animation: none;
+		}
+	}
 	/* Tall outer block, pinned inner screen: the fall plays while the screen holds still. */
 	.title-screen {
 		height: 220vh;
@@ -238,6 +340,9 @@
 	.pin {
 		position: sticky;
 		top: 0;
+		/* The pinned screen paints its own paper background (app.css), so the grain and wrinkle hold
+		   still with the title and piles while the money flies off, instead of scrolling past. */
+		background: var(--page-paper);
 		height: 100vh;
 		height: 100svh;
 		display: flex;

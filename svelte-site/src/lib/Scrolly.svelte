@@ -8,6 +8,7 @@
 	// is one change (the hook's narration moments, each text card of the later sections).
 	//   data-stop="top"   scroll so the spot sits at the top of the screen (the hook's moments)
 	//   data-stop="card"  scroll so the card sits just above the middle, where it becomes active
+	//   data-stop="center" scroll so the element's middle sits at the middle of the screen
 	let { steps, active = $bindable(0), scene } = $props();
 
 	let els = $state([]);
@@ -22,8 +23,11 @@
 	function stops() {
 		return [...document.querySelectorAll('[data-stop]')]
 			.map((el) => {
-				const top = el.getBoundingClientRect().top + scrollY;
-				return Math.max(0, Math.round(el.dataset.stop === 'card' ? top - innerHeight * 0.4 : top));
+				const r = el.getBoundingClientRect();
+				const top = r.top + scrollY;
+				const kind = el.dataset.stop;
+				const y = kind === 'card' ? top - innerHeight * 0.4 : kind === 'center' ? top + r.height / 2 - innerHeight / 2 : top;
+				return Math.max(0, Math.round(y));
 			})
 			.sort((a, b) => a - b);
 	}

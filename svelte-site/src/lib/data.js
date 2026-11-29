@@ -8,10 +8,9 @@ export const ALL = 'All fields';
 /** The story's field: both offers are entry-level Business and Finance jobs, for every reader. */
 export const STORY_FIELD = 'Business and Finance';
 
-// Field names as the site shows them, where they differ from the CSV's (renamed once, on load, so
-// every view and lookup uses the same name).
-const FIELD_NAMES = { 'Business & Finance': 'Business and Finance' };
-const fieldName = (f) => FIELD_NAMES[f] ?? f;
+// Field names as the site shows them: the CSV's "&" spelled out as "and" (renamed once, on load, so
+// every view and lookup uses the same name, e.g. "Business & Finance" -> "Business and Finance").
+const fieldName = (f) => f.replace(/\s*&\s*/g, ' and ');
 export const REGIONS = ['Northeast', 'Midwest', 'South', 'West'];
 
 export const f$ = d3.format('$,.0f');
@@ -53,8 +52,20 @@ export const fLeftMonth = (v) => (v < 0 ? `${f$(-v)} a month short` : `${f$(v)} 
 const num = (v, nd = 0) => (nd ? +(+v).toFixed(nd) : Math.round(+v));
 
 // Every CSV value arrives as a string; convert to the short keys the views use.
+/**
+ * The one savings calculation every view uses, from unrounded inputs: monthly take-home is the
+ * salary after the metro's EPI effective tax rate, and what's left over is take-home minus EPI's
+ * budget excluding taxes. (The CSVs' est_monthly_take_home / est_monthly_savings columns are
+ * rounded to whole dollars, which near $0 savings can swing time-to-save by centuries, so they
+ * are not used.)
+ */
+export function budgetAt(c, salary) {
+	const take = (salary / 12) * (1 - c.tax);
+	return { take, savings: take - c.expenses };
+}
+
 export function cityRow(r) {
-	return {
+	const c = {
 		city: r.city,
 		state: r.state,
 		region: r.region,
@@ -62,16 +73,13 @@ export function cityRow(r) {
 		lon: +r.lon,
 		salary: num(r.entry_salary_p25),
 		salaryMed: num(r.entry_salary_median),
-		take: num(r.est_monthly_take_home),
-		savings: num(r.est_monthly_savings),
 		expenses: num(r.epi_monthly_expenses_excl_taxes),
 		housing: num(r.epi_monthly_housing),
 		food: num(r.epi_monthly_food),
 		transport: num(r.epi_monthly_transportation),
 		health: num(r.epi_monthly_healthcare),
 		other: num(r.epi_monthly_other_necessities),
-		tax: num(r.epi_effective_tax_rate, 4),
-		rentShare: num(r.rent_share_of_take_home, 3),
+		tax: +r.epi_effective_tax_rate, // unrounded: it feeds every take-home calculation
 		jobs: num(r.entry_level_jobs),
 		jobsPer1000: num(r.entry_jobs_per_1000, 1),
 		totalJobs: num(r.total_jobs),
@@ -86,6 +94,9 @@ export function cityRow(r) {
 		wfh: num(r.pct_work_from_home, 3),
 		driveAlone: num(r.pct_commute_drive_alone, 3)
 	};
+	// Take-home, what's left over and rent share from the shared calculation, not the rounded CSV.
+	const { take, savings } = budgetAt(c, c.salary);
+	return { ...c, take, savings, rentShare: c.housing / take };
 }
 
 /** Load both CSVs. Returns { cities, byCity, byField, fields }. */
@@ -95,23 +106,25 @@ export async function loadData() {
 		d3.csv(asset('city_by_field.csv'))
 	]);
 	const cities = cityRows.map(cityRow);
-	const byField = fieldIndex(fieldRows);
+	const byCity = Object.fromEntries(cities.map((c) => [c.city, c]));
+	const byField = fieldIndex(fieldRows, byCity);
 	// Alphabetical, with the catch-all "Other" last.
 	const fields = [...new Set(fieldRows.map((r) => fieldName(r.field)))].filter((f) => f !== 'Other').sort();
 	fields.push('Other');
-	return { cities, byCity: Object.fromEntries(cities.map((c) => [c.city, c])), byField, fields };
+	return { cities, byCity, byField, fields };
 }
 
-/** city_by_field.csv rows → { [city]: { [field]: { salary, take, savings, jobs } } }, salary at the 25th percentile. */
-export function fieldIndex(fieldRows) {
+/**
+ * city_by_field.csv rows → { [city]: { [field]: { salary, take, savings, jobs } } }, salary at the
+ * 25th percentile; take-home and savings from `budgetAt` with that city's tax rate and budget.
+ */
+export function fieldIndex(fieldRows, byCity) {
 	const byField = {};
 	for (const r of fieldRows) {
-		(byField[r.city] ??= {})[fieldName(r.field)] = {
-			salary: num(r.entry_salary_p25),
-			take: num(r.est_monthly_take_home),
-			savings: num(r.est_monthly_savings),
-			jobs: num(r.entry_level_jobs)
-		};
+		const salary = num(r.entry_salary_p25);
+		const c = byCity[r.city];
+		const { take, savings } = c ? budgetAt(c, salary) : { take: NaN, savings: NaN };
+		(byField[r.city] ??= {})[fieldName(r.field)] = { salary, take, savings, jobs: num(r.entry_level_jobs) };
 	}
 	return byField;
 }
@@ -157,9 +170,8 @@ export function fieldShares(data, city) {
 /** Monthly economics for any salary in a metro; same formula as the dataset's derived columns. */
 export function calc(data, city, salary) {
 	const c = data.byCity[city];
-	const taxes = (salary * c.tax) / 12;
-	const take = salary / 12 - taxes;
-	const savings = take - c.expenses;
+	const { take, savings } = budgetAt(c, salary);
+	const taxes = salary / 12 - take;
 	return {
 		c,
 		salary,

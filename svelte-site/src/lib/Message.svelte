@@ -33,7 +33,7 @@
 	const fieldLabel = (f) => (f === ALL ? 'all fields' : f);
 
 	// ---------- region filter ('savings' mode only) ----------
-	const ALL_REGIONS = 'All regions';
+	const ALL_REGIONS = 'National (All regions)';
 	let region = $state(ALL_REGIONS);
 	let filtering = $derived(mode === 'savings');
 	let activeRegion = $derived(filtering ? region : ALL_REGIONS);
@@ -57,7 +57,7 @@
 			exp: `budget costs ${rExp >= 0 ? 'rise' : 'fall'} ${strength(rExp)} with salary`,
 			// "but" when left-over tracks salary much less than costs do (the usual pattern), else "and".
 			join: Math.abs(rSav) < Math.abs(rExp) - 0.2 ? 'but' : 'and',
-			sav: `what’s left over ${Math.abs(rSav) < 0.2 ? 'barely changes' : (rSav >= 0 ? 'rises ' : 'falls ') + strength(rSav)} (r = ${fR(rSav)})`
+			sav: `what’s left over ${Math.abs(rSav) < 0.2 ? 'barely changes' : (rSav >= 0 ? 'rises ' : 'falls ') + strength(rSav)} (correlation = ${fR(rSav)})`
 		};
 	});
 	// Least-squares line of what's left over on salary, through the shown metros.

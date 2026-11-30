@@ -349,8 +349,8 @@
 			{:else}
 				Salary and what's left over are barely linked (correlation {m.rSav.replace('-', '−')}).
 			{/if}
-			Filter by region to see where it holds, or drag across the chart to see where the selected metros' pay goes.
 		</p>
+		<p>Filter by region to see where it holds, or drag across the chart to see where the selected metros' pay goes.</p>
 	{/if}
 {/snippet}
 

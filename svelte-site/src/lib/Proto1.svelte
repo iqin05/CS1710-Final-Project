@@ -1,6 +1,6 @@
 <script>
 	import * as d3 from 'd3';
-	import { ALL, f$, fN, fJobs, fieldRow } from '#lib/data.js';
+	import { ALL, f$, fN, fJobs, fieldRow, REGIONS } from '#lib/data.js';
 	import { axis, gridAxis } from '#lib/axis.js';
 	import { showTip, hideTip } from '#lib/tooltip.svelte.js';
 	import { untrack } from 'svelte';
@@ -29,6 +29,12 @@
 		per1000 = view === 'per';
 	});
 
+	// Region filter: the bars rank only the chosen region's metros; the scatter keeps every metro on
+	// fixed axes and fades the ones outside the region.
+	const NATIONAL = 'National (All regions)';
+	let region = $state(NATIONAL);
+	const inRegion = (d) => region === NATIONAL || d.region === region;
+
 	let rows = $derived(
 		data.cities
 			.map((c) => {
@@ -37,6 +43,7 @@
 			})
 			.filter(Boolean)
 	);
+	let regionRows = $derived(rows.filter(inRegion));
 	let metric = $derived(per1000 ? (d) => d.per : (d) => d.fjobs);
 	let marks = $derived(new Set([offers.A.city, offers.B.city]));
 	const fieldLabel = (f) => (f === ALL ? 'all fields' : f);
@@ -45,7 +52,7 @@
 	const BW = 420;
 	const BM = { l: 104, r: 52, t: 4, b: 4 };
 	const BH_ROW = 20;
-	let ranked = $derived([...rows].sort((a, b) => metric(b) - metric(a)).map((d, i) => ({ ...d, rank: i + 1 })));
+	let ranked = $derived([...regionRows].sort((a, b) => metric(b) - metric(a)).map((d, i) => ({ ...d, rank: i + 1 })));
 	// The top 15, then (after a "⋯" row) any offer city ranked below them, so both offers stay on the chart.
 	let extra = $derived(ranked.slice(15).filter((d) => marks.has(d.city)));
 	let top = $derived([...ranked.slice(0, 15), ...extra]);
@@ -104,6 +111,7 @@
 	$effect(() => {
 		per1000;
 		field;
+		region;
 		untrack(() => {
 			clearBarBrush?.();
 			picked = null;
@@ -117,6 +125,8 @@
 		tipFor(e, top[i]);
 	}
 	const isPicked = (d) => !picked || picked.has(d.city);
+	// Scatter dots fade when outside the region or the bar selection.
+	const isShown = (d) => inRegion(d) && isPicked(d);
 
 	// Scatter
 	const SW = 420;
@@ -184,21 +194,32 @@
 
 <div class="viz">
 		<div class="filters">
-			<label>
-				Industry
-				<select bind:value={field}>
-					{#each [ALL, ...data.fields] as f (f)}<option value={f}>{f}</option>{/each}
-				</select>
-			</label>
-			<div class="seg">
-				<button type="button" aria-pressed={!per1000} onclick={() => (per1000 = false)}>Total jobs</button>
-				<button type="button" aria-pressed={per1000} onclick={() => (per1000 = true)}>Per 1,000 local jobs</button>
+			<!-- Measure toggle, then Industry beside it with Region underneath; the two dropdowns line up. -->
+			<div class="stack">
+				<div class="seg">
+					<button type="button" aria-pressed={!per1000} onclick={() => (per1000 = false)}>Total jobs</button>
+					<button type="button" aria-pressed={per1000} onclick={() => (per1000 = true)}>Per 1,000 local jobs</button>
+				</div>
+				<div class="dd">
+					<label>
+						<span>Industry</span>
+						<select bind:value={field}>
+							{#each [ALL, ...data.fields] as f (f)}<option value={f}>{f}</option>{/each}
+						</select>
+					</label>
+					<label>
+						<span>Region</span>
+						<select bind:value={region}>
+							{#each [NATIONAL, ...REGIONS] as r (r)}<option value={r}>{r}</option>{/each}
+						</select>
+					</label>
+				</div>
 			</div>
 		</div>
 		<div class="pair">
 			<div class="card">
-				<h3>Top 15 cities by opportunity</h3>
-				<p class="sub">{per1000 ? 'Entry-level jobs per 1,000 local jobs' : 'Entry-level jobs'}, {fieldLabel(field)}</p>
+				<h3>{region === NATIONAL ? 'Top 15 cities' : 'Top cities'} by opportunity</h3>
+				<p class="sub">{per1000 ? 'Entry-level jobs per 1,000 local jobs' : 'Entry-level jobs'}, {fieldLabel(field)}{region === NATIONAL ? '' : `, ${region}`}</p>
 				<svg class="hbar" viewBox="0 0 {BW} {bh}" role="img" aria-label="Top 15 metros by entry-level jobs">
 					{#each top as d, i (d.city)}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -256,7 +277,7 @@
 					{#each dots as d (d.city)}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 						<circle
-							class:faded={!isPicked(d)}
+							class:faded={!isShown(d)}
 							class="dot moving {markClass(d)}"
 							r={d.city === sel ? 7 : 5}
 							style:transform="translate({sx(metric(d))}px, {sy(d.fsal)}px)"
@@ -274,6 +295,24 @@
 </div>
 
 <style>
+	/* Measure toggle on the left; beside it Industry, with Region below it, both left-aligned to
+	   where Industry starts. The labels and dropdowns share a two-column grid so they line up. */
+	.stack {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 14px 18px;
+	}
+	.dd {
+		display: grid;
+		grid-template-columns: auto auto;
+		gap: 14px 8px;
+		align-items: center;
+		justify-items: start;
+	}
+	.dd label {
+		display: contents;
+	}
 	/* The two charts side by side; stacked on narrow screens. */
 	.pair {
 		display: grid;

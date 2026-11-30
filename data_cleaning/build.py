@@ -1,4 +1,8 @@
-"""Build the cleaned CS 1710 city dataset from EPI FBC 2026, BLS OEWS May 2025, BLS EP Table 5.4, ACS 2024 1-yr."""
+"""Build the cleaned CS 1710 city dataset from EPI FBC 2026, BLS OEWS May 2025, BLS EP Table 5.4, ACS 2024 1-yr.
+
+Run from this folder: python3 build.py ../svelte-site/static
+What it does and what every column means: ../svelte-site/static/data_README.md
+"""
 import pandas as pd, numpy as np, os, sys
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")

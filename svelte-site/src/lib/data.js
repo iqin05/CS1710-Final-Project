@@ -1,8 +1,7 @@
 import * as d3 from 'd3';
 import { asset } from '$app/paths';
 
-// Shared data access and formatting. Mirrors the old site's js/common.js and
-// site/build_data.py, but reads the CSVs directly instead of a generated data.js.
+// Shared data access and formatting: reads the CSVs in static/ and converts their columns.
 
 export const ALL = 'All fields';
 /** The story's field: both offers are entry-level Business and Finance jobs, for every reader. */

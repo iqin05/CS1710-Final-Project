@@ -415,21 +415,6 @@
 	<Waterfall {data} offers={s.key === 'try' ? tryOffers : offers} editable={s.key === 'try'} setOffer={setTryOffer} />
 {/snippet}
 
-<footer id="about">
-	<div class="wrap">
-		<p>
-			<strong>About the data.</strong> One combined dataset for 40 U.S. metro areas (matched on CBSA code). Cost of
-			living from the Economic Policy Institute Family Budget Calculator (single adult, 2026 edition, 2025 dollars).
-			Jobs and wages from BLS OEWS (May 2025), keeping the 132 occupations that typically require a bachelor's degree
-			and no experience. Population, rent and commutes from the Census ACS 2024. Price levels from BEA Regional Price
-			Parities. Unemployment from BLS LAUS (2025). "Entry-level salary" is the employment-weighted 25th-percentile wage
-			across those occupations, computed for each city and field; OEWS covers all workers, not just new hires, so the 25th percentile stands in for starting pay. What’s Left Over = estimated take-home at that salary minus EPI's budget excluding taxes; the
-			budget assumes car ownership everywhere, so transit-heavy metros such as New York are likely understated.
-		</p>
-		<p>CS 1710 · Lorena Alvarez, Anna Feng, Ivy Qin</p>
-	</div>
-</footer>
-
 <style>
 	/* "Your turn" actions, under its narration box. */
 	.story-actions {
@@ -526,10 +511,5 @@
 	.status {
 		padding-top: 40px;
 		color: var(--ink-2);
-	}
-	footer {
-		padding: 40px 0 60px;
-		color: var(--muted);
-		font-size: 13px;
 	}
 </style>

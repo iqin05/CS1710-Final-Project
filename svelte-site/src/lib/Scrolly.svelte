@@ -12,7 +12,7 @@
 	let { steps, active = $bindable(0), scene } = $props();
 
 	let els = $state([]);
-	// Which scenes currently cross the middle line. None do on the title screen or the footer,
+	// Which scenes currently cross the middle line. None do on the title screen,
 	// and the buttons hide then.
 	let inBand = $state([]);
 	let shown = $derived(inBand.some(Boolean));

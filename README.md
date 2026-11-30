@@ -13,12 +13,11 @@ Every push to the `main` branch rebuilds and republishes the live site automatic
 
 The reader holds two Business and Finance offers: **New York at $83,265** and **Detroit at $64,802**. New York pays $18,463 more a year. The story follows the questions a new grad would ask, one section at a time:
 
-1. **Title screen.** Each offer is a pile of cash that flies off into taxes, rent and everyday costs.
-2. **The hook.** Both offer emails arrive on "your computer," and a map shows two cities the reader has never lived in.
-3. **Jobs.** How many openings each city has, adjusted for city size, and whether more openings mean better pay. The reader can filter by industry and region and select cities across two linked charts.
-4. **Rising insights.** What each city hires new grads for, what rent costs and how much of take-home pay it takes, and how people get to work. Then everything combined: what's left over each month and how long it takes to save $10,000.
-5. **Main message.** Salary against what's left over for all 40 metros. Pay rises with the cost of living, so a bigger salary rarely means more left over (correlation −0.34). The reader can filter by region and brush metros to see where their pay goes.
-6. **Next steps.** A month of each offer as a waterfall of pay, taxes, rent and everyday costs. In the last step the reader can try other cities, fields and salaries.
+1. **The hook.** Both offer emails arrive on "your computer," and a map shows two cities the reader has never lived in.
+2. **Jobs.** How many openings each city has, adjusted for city size, and whether more openings mean better pay. The reader can filter by industry and region and select cities across two linked charts.
+3. **Rising insights.** What each city hires new grads for, what rent costs and how much of take-home pay it takes, and how people get to work. Then everything combined: what's left over each month and how long it takes to save $10,000.
+4. **Main message.** Salary against what's left over for all 40 metros. Pay rises with the cost of living, so a bigger salary rarely means more left over (correlation −0.34). The reader can filter by region and brush metros to see where their pay goes.
+5. **Next steps.** A month of each offer as a waterfall of pay, taxes, rent and everyday costs. In the last step the reader can try other cities, fields and salaries.
 
 The punchline: Detroit saves $10,000 in 7.4 months, while New York, despite the higher salary, has about $1 a month left over.
 
@@ -128,7 +127,7 @@ Paths below are inside `svelte-site/`. The page is one prerendered static page: 
 | File | What it does |
 | --- | --- |
 | **Page** | |
-| `src/routes/+page.svelte` | Section order, each stage's text and visuals, footer, and the two offers every section shares |
+| `src/routes/+page.svelte` | Section order, each stage's text and visuals, and the two offers every section shares |
 | `src/routes/+page.server.js` | Works out the default offers at build time, so the title screen draws in the first paint |
 | `src/routes/+layout.svelte`, `+layout.js` | Fonts, the shared hand-drawn SVG filter, prerender setting |
 | `src/lib/Scrolly.svelte` | Scroll index (Scrollama): tracks the active scene, previous / next step buttons |

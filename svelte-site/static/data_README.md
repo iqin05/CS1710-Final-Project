@@ -1,4 +1,4 @@
-# Post-grad city dataset: 40 metros · 447 city × field rows · 4,538 city × occupation rows · 680 city × year rows
+# Post-grad city dataset
 
 Cleaned, merged data for 40 U.S. metro areas covering entry-level jobs and pay, cost of living, rent, commuting, demographics, and change over time. It feeds the data story *Beyond the First Paycheck*, which compares two job offers by what's left over each month rather than by salary.
 for t
@@ -144,16 +144,6 @@ New York pays $18,463 more a year; Detroit leaves $1,358 more each month.
 - New York has the largest car-free share (33% transit or walking); 76% of Detroit commuters drive alone.
 - Business and Finance is the top entry-level field nationally. Detroit's standout is Engineering and Architecture, at 2.4× its national share of entry-level jobs.
 
-**The main message, in two numbers.** Across the 40 metros, salary tracks the cost of living closely (correlation 0.82) but tracks what's left over weakly and in the *opposite* direction (correlation −0.34). By region:
-
-| Region | Metros | Correlation, salary vs. what's left over |
-| --- | --: | --: |
-| Northeast | 4 | −0.94 |
-| Midwest | 10 | −0.17 |
-| South | 15 | +0.25 |
-| West | 11 | −0.31 |
-| All regions | 40 | −0.34 |
-
 ## Story angles
 
 The site tells one story: **recent graduates should compare cities by what's left over each month, not by salary.** It follows a new grad holding two offers, New York at $83,265 and Detroit at $64,802, through the questions they'd ask:
@@ -171,15 +161,11 @@ The site tells one story: **recent graduates should compare cities by what's lef
 
 1. **The site recomputes the budget columns.** `est_monthly_take_home` and `est_monthly_savings` are rounded to whole dollars in the CSVs. Near $0 left over, that rounding swings time-to-save by centuries, so the site recomputes take-home and what's left over from the unrounded tax rate and the salary instead of reading those columns. New York's Business and Finance offer is the extreme case: about $0.72 a month left over, so roughly 1,160 years to save $10,000.
 2. **Not every metro has every field.** BLS suppresses small counts, so 24 of the 40 metros are missing at least one field in `city_by_field.csv`: Office & Admin is missing in 21, Management in Miami and Salt Lake City, and `Other` in several. Business and Finance is present in all 40. The site leaves a metro out of a field's charts when it has no data for that field.
-3. **Legal never appears.** The script defines 12 fields, but no Legal occupation typically needs only a bachelor's degree with no experience, so the data has 11 fields plus `Other`.
-4. **"Entry-level salary" is an estimate.** OEWS covers all workers in an occupation, not just new hires; we use the 25th percentile of bachelor's-entry occupations (≈ NACE's ~$68.7k class-of-2025 average). `entry_salary_p10` is a more conservative bound.
-5. **Wages are capped and sometimes missing.** Wages above BLS's $239,200 top code are set to $239,200, and suppressed wages are left out of the averages.
-6. **`months_to_save_10k` is blank when there's nothing left over.** A blank means the goal is never reached, not missing data. The site shows these as "never gets there".
-7. **Tax rate is approximate** — EPI's effective rate at budget income applied to our salary; slightly understates taxes at high salaries and misses some city income taxes (NYC, Philadelphia).
-8. **EPI budget is "modest but adequate,"** assumes car ownership everywhere (even NYC) and full health-insurance costs; car-free grads in transit cities spend less.
-9. **Two rent concepts on purpose**: `epi_monthly_housing`/`rpp_housing` ≈ what a new mover pays; ACS `rent_*`/`median_gross_rent` = what all current renters pay (lower in rent-regulated/long-tenure markets like NYC). The site uses the EPI studio rent.
-10. **Metro areas, not city limits.** Each row is the whole CBSA (EPI uses the closely-matching HUD FMR area).
-11. **Mixed vintages**: EPI 2026 edition (2025 $), OEWS May 2025, ACS 2024, RPP 2024, unemployment 2025, gas Oct 2026 snapshot. Fine for cross-city comparison; flag when mixing in one chart.
-12. **Gas prices are state-level** (AAA doesn't publish metro averages on that page) and a single-day snapshot.
-13. **ACS trend columns only start in 2021** (table-based files begin there; 2020 1-yr ACS was not released). BEA series cover 2008–2024.
-14. **Not included**: walkability scores (Walk Score isn't freely downloadable; commute-mode shares are the proxy), weather/climate, metro-level gas, actual graduate outcomes by school (Census PSEO).
+3. **"Entry-level salary" is an estimate.** OEWS covers all workers in an occupation, not just new hires; we use the 25th percentile of bachelor's-entry occupations (≈ NACE's ~$68.7k class-of-2025 average). `entry_salary_p10` is a more conservative bound.
+4. **Wages are capped and sometimes missing.** Wages above BLS's $239,200 top code are set to $239,200, and suppressed wages are left out of the averages.
+5. **`months_to_save_10k` is blank when there's nothing left over.** A blank means the goal is never reached, not missing data. The site shows these as "never gets there".
+6. **Tax rate is approximate** — EPI's effective rate at budget income applied to our salary; slightly understates taxes at high salaries and misses some city income taxes (NYC, Philadelphia).
+7. **EPI budget is "modest but adequate,"** assumes car ownership everywhere (even NYC) and full health-insurance costs; car-free grads in transit cities spend less.
+8. **Two rent concepts on purpose**: `epi_monthly_housing`/`rpp_housing` ≈ what a new mover pays; ACS `rent_*`/`median_gross_rent` = what all current renters pay (lower in rent-regulated/long-tenure markets like NYC). The site uses the EPI studio rent.
+9. **Metro areas, not city limits.** Each row is the whole CBSA (EPI uses the closely-matching HUD FMR area).
+10. **Gas prices are state-level** (AAA doesn't publish metro averages on that page) and a single-day snapshot.

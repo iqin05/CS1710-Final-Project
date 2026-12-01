@@ -35,8 +35,7 @@ export const fMo = (m) =>
 				: d3.format(',.0f')(m / 12) + ' yrs';
 export const fJobs = (v) => (v >= 1e6 ? d3.format('.2s')(v) : d3.format('.0s')(v));
 // The primary metric, take-home pay minus the monthly budget, is shown to readers as "What’s Left
-// Over" (code still calls it `savings`).
-export const LEFT_OVER = 'What’s Left Over';
+// Over"; the code calls it `savings`.
 /**
  * A tooltip row for what's left over: [value, label]. A negative amount reads as money short each
  * month rather than a bare minus sign.
@@ -71,22 +70,11 @@ export function cityRow(r) {
 		lat: +r.lat,
 		lon: +r.lon,
 		salary: num(r.entry_salary_p25),
-		salaryMed: num(r.entry_salary_median),
 		expenses: num(r.epi_monthly_expenses_excl_taxes),
 		housing: num(r.epi_monthly_housing),
-		food: num(r.epi_monthly_food),
-		transport: num(r.epi_monthly_transportation),
-		health: num(r.epi_monthly_healthcare),
-		other: num(r.epi_monthly_other_necessities),
 		tax: +r.epi_effective_tax_rate, // unrounded: it feeds every take-home calculation
 		jobs: num(r.entry_level_jobs),
-		jobsPer1000: num(r.entry_jobs_per_1000, 1),
 		totalJobs: num(r.total_jobs),
-		unemp: num(r.unemployment_rate, 1),
-		young: num(r.share_age_20_29, 3),
-		rent1br: num(r.rent_1br),
-		colAdj: num(r.salary_col_adjusted),
-		rpp: num(r.rpp_all_items, 1),
 		commute: num(r.mean_commute_min, 1),
 		transit: num(r.pct_commute_transit, 3),
 		walk: num(r.pct_commute_walk, 3),

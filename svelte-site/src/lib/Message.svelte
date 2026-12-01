@@ -1,6 +1,6 @@
 <script>
 	import * as d3 from 'd3';
-	import { ALL, f$, fK, fPct, fSav, REGIONS, leftOverRow, fLeftMonth, metrosInField } from '#lib/data.js';
+	import { ALL, f$, fK, fPct, REGIONS, leftOverRow, fLeftMonth, metrosInField } from '#lib/data.js';
 	import { axis, gridAxis } from '#lib/axis.js';
 	import { showTip, hideTip } from '#lib/tooltip.svelte.js';
 	import { corr } from '#lib/story.js';
@@ -22,7 +22,6 @@
 	//             budget breakdown below (BudgetBreakdown.svelte) adds a bar for just those metros,
 	//             beside the bar for every metro shown. The region filter drives both views, and the
 	//             brush clears when the region changes.
-	//   'all'     the default chart: all 40 metros equal, nothing emphasized (currently unused)
 	// Every point is the same size in every mode: size encodes nothing here.
 	let { data, offers, mode = 'focus' } = $props();
 
@@ -240,7 +239,7 @@
 					</span>
 				{/each}
 				{#each offerPts as o (o.k)}
-					<span class="offers-key" class:shown={mode !== 'all'}>
+					<span>
 						<svg viewBox="-9 -9 18 18" width="16" height="16"
 							><circle r="5.5" fill={REGION_COLOR[o.c.region]} stroke="var(--ink)" stroke-width="2" /></svg
 						>Offer: {o.c.city}
@@ -295,11 +294,10 @@
 						</text>
 					</g>
 				{/if}
-				<!-- The two offers, drawn last: ringed and labeled except in 'all'. Same size as every point. -->
+				<!-- The two offers, drawn last: ringed and labeled. Same size as every point. -->
 				{#each offerPts as o (o.k)}
 					<circle
-						class="pt"
-						class:offer={mode !== 'all'}
+						class="pt offer"
 						class:out={!inRegion(o.c) || !inBox(o.c)}
 						cx={x(o.c.salary)}
 						cy={y(o.c.savings)}
@@ -310,7 +308,7 @@
 						onpointermove={(e) => tip(e, o.c)}
 						onpointerleave={hideTip}
 					/>
-					<text class="offer-lbl" class:shown={mode !== 'all'} x={x(o.c.salary) + 11} y={y(o.c.savings)} dy="0.34em"
+					<text class="offer-lbl" x={x(o.c.salary) + 11} y={y(o.c.savings)} dy="0.34em"
 						>Offer: {o.c.city}</text
 					>
 				{/each}
@@ -413,14 +411,10 @@
 	.readout strong {
 		color: var(--ink);
 	}
-	.offer-lbl,
-	.offers-key,
 	.gapg {
 		opacity: 0;
 		transition: opacity 400ms;
 	}
-	.offer-lbl.shown,
-	.offers-key.shown,
 	.gapg.shown {
 		opacity: 1;
 	}

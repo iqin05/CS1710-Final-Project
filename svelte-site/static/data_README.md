@@ -40,7 +40,7 @@ What the script does, in order:
 | `city_occupations.csv` | 4,538 | 491 KB | a metro × occupation | No |
 | `city_trends.csv` | 680 | 47 KB | a metro × year, 2008–2024 | No |
 
-From `cities.csv` the site loads each metro's name, state, region and coordinates; its EPI budget (rent, food, transportation, healthcare, other necessities, the total excluding taxes) and effective tax rate; entry-level and total jobs; and commute time and commute-mode shares. From `city_by_field.csv` it loads each metro's entry-level jobs and 25th-percentile salary per field.
+From `cities.csv` the site loads each metro's name, state, region and coordinates; its 25th-percentile entry salary; its EPI studio rent, total budget excluding taxes, and effective tax rate; entry-level and total jobs; and commute time and commute-mode shares. From `city_by_field.csv` it loads each metro's entry-level jobs and 25th-percentile salary per field.
 
 ## Sources
 
